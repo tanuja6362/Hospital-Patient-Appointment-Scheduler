@@ -2,6 +2,8 @@
 import java.util.HashMap;
 import java.util.Map;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.ArrayList;
 
 public class Hospital {
 
@@ -19,26 +21,23 @@ public class Hospital {
         System.out.println("Doctor registered successfully!");
     }
 
-public void displayDoctorsBySpecialization(String specialization) {
+    public void displayDoctorsBySpecialization(String specialization) {
+        boolean found = false;
 
-    boolean found = false;
+        System.out.println("\n--- Doctors: " + specialization + " ---");
 
-    System.out.println("\n--- Doctors: " + specialization + " ---");
+        for (Doctor doctor : doctors.values()) {
+            if (doctor.getSpecialization().equalsIgnoreCase(specialization)) {
+                doctor.displayDoctorDetails();
+                System.out.println("------------------------");
+                found = true;
+            }
+        }
 
-    for (Doctor doctor : doctors.values()) {
-
-        if (doctor.getSpecialization().equalsIgnoreCase(specialization)) {
-
-            doctor.displayDoctorDetails();
-            System.out.println("------------------------");
-            found = true;
+        if (!found) {
+            System.out.println("No doctors found for this specialization.");
         }
     }
-
-    if (!found) {
-        System.out.println("No doctors found for this specialization.");
-    }
-}
 
     public Patient findPatient(String patientId) {
         return patients.get(patientId);
@@ -52,229 +51,260 @@ public void displayDoctorsBySpecialization(String specialization) {
         return appointments.get(appointmentId);
     }
 
-    public void bookAppointment(String appointmentId,
-                                String patientId,
-                                String doctorId,
-                                LocalDateTime dateTime) {
+    public void bookAppointment(
+            String appointmentId,
+            String patientId,
+            String doctorId,
+            LocalDateTime dateTime) {
 
         Patient patient = patients.get(patientId);
         Doctor doctor = doctors.get(doctorId);
 
         if (patient == null) {
-            System.out.println("Patient not found!");
+            System.out.println("Booking failed: Patient not found!");
             return;
         }
 
         if (doctor == null) {
-            System.out.println("Doctor not found!");
+            System.out.println("Booking failed: Doctor not found!");
             return;
         }
 
         if (appointments.containsKey(appointmentId)) {
-            System.out.println("Appointment ID already exists!");
+            System.out.println("Booking failed: Appointment ID already exists!");
             return;
         }
 
         if (dateTime.isBefore(LocalDateTime.now())) {
-            System.out.println("Cannot book an appointment in the past!");
+            System.out.println("Booking failed: Cannot book an appointment in the past!");
             return;
         }
 
-        for (Appointment appointment : appointments.values()) {
+        for (Appointment existing : appointments.values()) {
+            if (existing.getDoctor().getDoctorId().equals(doctorId)
+                    && existing.getAppointmentDateTime().equals(dateTime)
+                    && existing.getStatus().equals("Booked")) {
 
-            if (appointment.getDoctor().getDoctorId().equals(doctorId)
-                && appointment.getAppointmentDateTime().equals(dateTime)
-                && appointment.getStatus().equals("Booked")) {
-
-                System.out.println("Doctor is already booked at this time!");
+                System.out.println("Booking failed: Doctor is already booked at this time!");
                 return;
             }
         }
 
         Appointment appointment = new Appointment(
-            appointmentId, patient, doctor, dateTime
+                appointmentId, patient, doctor, dateTime
         );
 
         appointments.put(appointmentId, appointment);
 
         System.out.println("Appointment booked successfully!");
+        appointment.displayAppointmentDetails();
     }
 
-public void rescheduleAppointment(
-        String appointmentId,
-        LocalDateTime newDateTime) {
+    public void rescheduleAppointment(
+            String appointmentId,
+            LocalDateTime newDateTime) {
 
-    Appointment appointment = appointments.get(appointmentId);
+        Appointment appointment = appointments.get(appointmentId);
 
-    if (appointment == null) {
-        System.out.println("Appointment not found!");
-        return;
-    }
-
-    if (!appointment.getStatus().equals("Booked")) {
-        System.out.println("Only booked appointments can be rescheduled!");
-        return;
-    }
-
-    if (newDateTime.isBefore(LocalDateTime.now())) {
-        System.out.println("Cannot reschedule to a past date!");
-        return;
-    }
-
-    for (Appointment existing : appointments.values()) {
-
-        if (!existing.getAppointmentId().equals(appointmentId)
-                && existing.getDoctor().getDoctorId()
-                .equals(appointment.getDoctor().getDoctorId())
-                && existing.getAppointmentDateTime().equals(newDateTime)
-                && existing.getStatus().equals("Booked")) {
-
-            System.out.println("Doctor is already booked at this time!");
+        if (appointment == null) {
+            System.out.println("Rescheduling failed: Appointment not found!");
             return;
         }
-    }
 
-    appointment.setAppointmentDateTime(newDateTime);
-
-    System.out.println("Appointment rescheduled successfully!");
-}
-
-public void cancelAppointment(String appointmentId) {
-
-    Appointment appointment = appointments.get(appointmentId);
-
-    if (appointment == null) {
-        System.out.println("Appointment not found!");
-        return;
-    }
-
-    if (!appointment.getStatus().equals("Booked")) {
-        System.out.println("Appointment is already cancelled!");
-        return;
-    }
-
-    appointment.setStatus("Cancelled");
-
-    System.out.println("Appointment cancelled successfully!");
-}
-
-public void saveAppointments() {
-
-    java.util.List<String> data = new java.util.ArrayList<>();
-
-    for (Appointment appointment : appointments.values()) {
-        data.add(appointment.toFileString());
-    }
-
-    FileManager.saveData("appointments.txt", data);
-}
-
-public void loadAppointments() {
-
-    java.util.List<String> data =
-        FileManager.loadData("appointments.txt");
-
-    for (String line : data) {
-
-        String[] parts = line.split(",");
-
-        if (parts.length != 5) {
-            continue;
+        if (!appointment.getStatus().equals("Booked")) {
+            System.out.println("Rescheduling failed: Only booked appointments can be rescheduled!");
+            return;
         }
 
-        Patient patient = patients.get(parts[1]);
-        Doctor doctor = doctors.get(parts[2]);
-
-        if (patient == null || doctor == null) {
-            continue;
+        if (newDateTime.isBefore(LocalDateTime.now())) {
+            System.out.println("Rescheduling failed: Cannot select a past date!");
+            return;
         }
 
-        LocalDateTime dateTime =
-            LocalDateTime.parse(parts[3]);
+        for (Appointment existing : appointments.values()) {
+            if (!existing.getAppointmentId().equals(appointmentId)
+                    && existing.getDoctor().getDoctorId()
+                    .equals(appointment.getDoctor().getDoctorId())
+                    && existing.getAppointmentDateTime().equals(newDateTime)
+                    && existing.getStatus().equals("Booked")) {
 
-        Appointment appointment = new Appointment(
-            parts[0], patient, doctor, dateTime
-        );
-
-        appointment.setStatus(parts[4]);
-
-        appointments.put(parts[0], appointment);
-    }
-
-    System.out.println("Appointments loaded successfully!");
-}
-public void savePatients() {
-
-    java.util.List<String> data = new java.util.ArrayList<>();
-
-    for (Patient patient : patients.values()) {
-        data.add(patient.toFileString());
-    }
-
-    FileManager.saveData("patients.txt", data);
-}
-
-public void saveDoctors() {
-
-    java.util.List<String> data = new java.util.ArrayList<>();
-
-    for (Doctor doctor : doctors.values()) {
-        data.add(doctor.toFileString());
-    }
-
-    FileManager.saveData("doctors.txt", data);
-}
-
-public void loadPatients() {
-
-    java.util.List<String> data =
-        FileManager.loadData("patients.txt");
-
-    for (String line : data) {
-
-        String[] parts = line.split(",");
-
-        if (parts.length != 4) {
-            continue;
+                System.out.println("Rescheduling failed: Doctor is already booked at this time!");
+                return;
+            }
         }
 
-        Patient patient = new Patient(
-            parts[0],
-            parts[1],
-            Integer.parseInt(parts[2]),
-            parts[3]
-        );
+        LocalDateTime oldDateTime = appointment.getAppointmentDateTime();
+        appointment.setAppointmentDateTime(newDateTime);
 
-        patients.put(parts[0], patient);
+        System.out.println("Appointment rescheduled successfully!");
+        System.out.println("Previous Date and Time: " + oldDateTime);
+        System.out.println("New Date and Time: " + newDateTime);
     }
 
-    System.out.println("Patients loaded successfully!");
-}
+    public void cancelAppointment(
+            String appointmentId,
+            String cancelledBy,
+            String reason) {
 
-public void loadDoctors() {
+        Appointment appointment = appointments.get(appointmentId);
 
-    java.util.List<String> data =
-        FileManager.loadData("doctors.txt");
-
-    for (String line : data) {
-
-        String[] parts = line.split(",");
-
-        if (parts.length != 3) {
-            continue;
+        if (appointment == null) {
+            System.out.println("Cancellation failed: Appointment not found!");
+            return;
         }
 
-        Doctor doctor = new Doctor(
-            parts[0],
-            parts[1],
-            parts[2]
-        );
+        if (!appointment.getStatus().equals("Booked")) {
+            System.out.println("Cancellation failed: Appointment is already cancelled!");
+            return;
+        }
 
-        doctors.put(parts[0], doctor);
+        if (cancelledBy == null || cancelledBy.trim().isEmpty()
+                || reason == null || reason.trim().isEmpty()) {
+
+            System.out.println("Cancellation failed: Please provide who cancelled and the reason!");
+            return;
+        }
+
+        if (!cancelledBy.equalsIgnoreCase("Patient")
+                && !cancelledBy.equalsIgnoreCase("Doctor")) {
+
+            System.out.println("Cancellation failed: Cancelled By must be Patient or Doctor!");
+            return;
+        }
+
+        appointment.cancelAppointment(cancelledBy.trim(), reason.trim());
+
+        System.out.println("Appointment cancelled successfully!");
+        appointment.displayAppointmentDetails();
     }
 
-    System.out.println("Doctors loaded successfully!");
-}
+    public void saveAppointments() {
+        List<String> data = new ArrayList<>();
+
+        for (Appointment appointment : appointments.values()) {
+            data.add(appointment.toFileString());
+        }
+
+        FileManager.saveData("appointments.txt", data);
+    }
+
+    public void loadAppointments() {
+        List<String> data = FileManager.loadData("appointments.txt");
+
+        for (String line : data) {
+            String[] parts = line.split(",", -1);
+
+            if (parts.length != 5 && parts.length != 8) {
+                continue;
+            }
+
+            Patient patient = patients.get(parts[1]);
+            Doctor doctor = doctors.get(parts[2]);
+
+            if (patient == null || doctor == null) {
+                continue;
+            }
+
+            try {
+                LocalDateTime dateTime = LocalDateTime.parse(parts[3]);
+
+                Appointment appointment = new Appointment(
+                        parts[0], patient, doctor, dateTime
+                );
+
+                appointment.setStatus(parts[4]);
+
+                if (parts.length == 8
+                        && parts[4].equals("Cancelled")
+                        && !parts[7].isEmpty()) {
+
+                    appointment.restoreCancellationDetails(
+                            parts[5],
+                            parts[6],
+                            LocalDateTime.parse(parts[7])
+                    );
+                }
+
+                appointments.put(parts[0], appointment);
+
+            } catch (Exception e) {
+                System.out.println("Could not load appointment record: " + parts[0]);
+            }
+        }
+
+        System.out.println("Appointments loaded successfully!");
+    }
+
+    public void savePatients() {
+        List<String> data = new ArrayList<>();
+
+        for (Patient patient : patients.values()) {
+            data.add(patient.toFileString());
+        }
+
+        FileManager.saveData("patients.txt", data);
+    }
+
+    public void saveDoctors() {
+        List<String> data = new ArrayList<>();
+
+        for (Doctor doctor : doctors.values()) {
+            data.add(doctor.toFileString());
+        }
+
+        FileManager.saveData("doctors.txt", data);
+    }
+
+    public void loadPatients() {
+        List<String> data = FileManager.loadData("patients.txt");
+
+        for (String line : data) {
+            String[] parts = line.split(",", -1);
+
+            if (parts.length != 4) {
+                continue;
+            }
+
+            try {
+                Patient patient = new Patient(
+                        parts[0],
+                        parts[1],
+                        Integer.parseInt(parts[2]),
+                        parts[3]
+                );
+
+                patients.put(parts[0], patient);
+
+            } catch (NumberFormatException e) {
+                System.out.println("Could not load patient record: " + parts[0]);
+            }
+        }
+
+        System.out.println("Patients loaded successfully!");
+    }
+
+    public void loadDoctors() {
+        List<String> data = FileManager.loadData("doctors.txt");
+
+        for (String line : data) {
+            String[] parts = line.split(",", -1);
+
+            if (parts.length != 3) {
+                continue;
+            }
+
+            Doctor doctor = new Doctor(
+                    parts[0],
+                    parts[1],
+                    parts[2]
+            );
+
+            doctors.put(parts[0], doctor);
+        }
+
+        System.out.println("Doctors loaded successfully!");
+    }
+
     public Map<String, Patient> getPatients() {
         return patients;
     }

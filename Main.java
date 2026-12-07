@@ -1,4 +1,6 @@
 
+import java.time.LocalDateTime;
+
 public class Main {
 
     public static void main(String[] args) {
@@ -7,55 +9,31 @@ public class Main {
 
         System.out.println("--- Hospital Appointment Scheduler ---");
 
-        // Load previously saved data
         hospital.loadPatients();
         hospital.loadDoctors();
         hospital.loadAppointments();
 
-        // Create sample records only for the first run
-        if (hospital.getPatients().isEmpty()
-                && hospital.getDoctors().isEmpty()) {
+        // Test past-date validation
+        System.out.println("\n--- Testing Past Date Validation ---");
 
-            System.out.println("\n--- Creating Sample Data ---");
+        hospital.bookAppointment(
+            "A105",
+            "P101",
+            "D102",
+            LocalDateTime.now().minusDays(1)
+        );
 
-            Patient p1 = new Patient(
-                "P101", "Tanuja", 21, "9876543210"
-            );
+        // Test rescheduling
+        System.out.println("\n--- Testing Appointment Rescheduling ---");
 
-            Patient p2 = new Patient(
-                "P102", "Bhagya", 22, "9876543211"
-            );
+        hospital.rescheduleAppointment(
+            "A102",
+            LocalDateTime.now().plusDays(5)
+        );
 
-            Doctor d1 = new Doctor(
-                "D101", "Dr. Rahul", "Cardiologist"
-            );
+        hospital.saveAppointments();
 
-            Doctor d2 = new Doctor(
-                "D102", "Dr. Priya", "Dermatologist"
-            );
-
-            hospital.registerPatient(p1);
-            hospital.registerPatient(p2);
-
-            hospital.registerDoctor(d1);
-            hospital.registerDoctor(d2);
-
-            hospital.bookAppointment(
-                "A101", "P101", "D101",
-                java.time.LocalDateTime.of(2026, 12, 6, 11, 30)
-            );
-
-            hospital.bookAppointment(
-                "A102", "P102", "D102",
-                java.time.LocalDateTime.of(2026, 12, 7, 14, 0)
-            );
-
-            hospital.savePatients();
-            hospital.saveDoctors();
-            hospital.saveAppointments();
-        }
-
-        // Display all saved appointments
+        // Display all appointments
         System.out.println("\n--- All Appointments ---");
 
         for (Appointment appointment :
@@ -66,8 +44,8 @@ public class Main {
         }
 
         System.out.println("\nHospital Scheduler Finished.");
-        hospital.displayDoctorsBySpecialization("Cardiologist");
 
+        hospital.displayDoctorsBySpecialization("Cardiologist");
         hospital.displayDoctorsBySpecialization("Dermatologist");
         hospital.displayDoctorsBySpecialization("Neurologist");
     }
